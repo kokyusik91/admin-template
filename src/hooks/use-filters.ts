@@ -69,6 +69,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
   const { fields, pagination: paginationConfig, mode = "manual" } = options;
   const [searchParams, setSearchParams] = useSearchParams();
   const isInitialized = useRef(false);
+  const isInternalUpdate = useRef(false);
 
   // Stable references
   const fieldsRef = useRef(fields);
@@ -136,6 +137,13 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
 
   useEffect(() => {
     if (!isInitialized.current) return;
+    if (isInternalUpdate.current) {
+      // Internal update (pagination, immediate mode) — only sync pagination
+      setLocalPagination(readPaginationFromUrl());
+      isInternalUpdate.current = false;
+      return;
+    }
+    // External navigation (browser back/forward, apply, reset) — sync everything
     setLocalValues(readFromUrl());
     setLocalPagination(readPaginationFromUrl());
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -150,7 +158,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
       const params = new URLSearchParams(searchParams);
 
       // Set filter fields
-      for (const [key, def] of Object.entries(fieldsRef.current)) {
+      for (const key of Object.keys(fieldsRef.current)) {
         const val = (filterVals as Record<string, string>)[key];
         if (val !== "") {
           params.set(key, val);
@@ -175,6 +183,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
   const set = useCallback(
     <K extends keyof F & string>(key: K, value: string) => {
       if (mode === "immediate") {
+        isInternalUpdate.current = true;
         setLocalValues((prev) => {
           const next = { ...prev, [key]: value };
           const pag = {
@@ -201,6 +210,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
   const setMany = useCallback(
     (updates: Partial<FilterValues<F>>) => {
       if (mode === "immediate") {
+        isInternalUpdate.current = true;
         setLocalValues((prev) => {
           const next = { ...prev, ...updates };
           const pag = {
@@ -300,7 +310,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
   );
 
   const onPaginationChange: OnChangeFn<PaginationState> = useCallback(
-    (updaterOrValue) => {
+    (updaterOrValue: PaginationState | ((old: PaginationState) => PaginationState)) => {
       const next =
         typeof updaterOrValue === "function"
           ? updaterOrValue(pagination)
@@ -314,6 +324,7 @@ export function useFilters<F extends FilterFields>(options: UseFiltersOptions<F>
       setLocalPagination(newPag);
 
       // Pagination always updates URL immediately (replace, no history stack)
+      isInternalUpdate.current = true;
       const source = mode === "manual" ? readFromUrl() : localValues;
       const params = buildParams(source as FilterValues<F>, newPag);
       setSearchParams(params, { replace: true });

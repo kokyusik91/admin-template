@@ -179,7 +179,7 @@ export function PostListPage() {
                 size="sm"
                 disabled={filters.pagination.pageIndex <= 0}
                 onClick={() =>
-                  filters.onPaginationChange((prev) => ({
+                  filters.onPaginationChange((prev: { pageIndex: number; pageSize: number }) => ({
                     ...prev,
                     pageIndex: prev.pageIndex - 1,
                   }))
@@ -195,7 +195,7 @@ export function PostListPage() {
                 size="sm"
                 disabled={filters.pagination.pageIndex >= totalPages - 1}
                 onClick={() =>
-                  filters.onPaginationChange((prev) => ({
+                  filters.onPaginationChange((prev: { pageIndex: number; pageSize: number }) => ({
                     ...prev,
                     pageIndex: prev.pageIndex + 1,
                   }))
