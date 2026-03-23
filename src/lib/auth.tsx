@@ -1,7 +1,13 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import type { ReactNode } from 'react';
-import { api, STORAGE_KEYS } from './api';
-import type { AdminUser } from './api';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
+import type { ReactNode } from "react";
+import { api, STORAGE_KEYS } from "./api";
+import type { AdminUser } from "./api";
 
 interface AuthState {
   user: AdminUser | null;
@@ -12,14 +18,27 @@ interface AuthState {
   logout: () => void;
 }
 
+const DEV_USER: AdminUser = {
+  id: "dev",
+  nickname: "Dev Admin",
+  email: "dev@localhost",
+  role: "admin",
+  avatarUrl: null,
+};
+
+const isDev = import.meta.env.DEV;
+
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AdminUser | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [user, setUser] = useState<AdminUser | null>(isDev ? DEV_USER : null);
+  const [accessToken, setAccessToken] = useState<string | null>(
+    isDev ? "dev-token" : null,
+  );
+  const [isLoading, setIsLoading] = useState(!isDev);
 
   useEffect(() => {
+    if (isDev) return;
     const token = localStorage.getItem(STORAGE_KEYS.accessToken);
     const storedUser = localStorage.getItem(STORAGE_KEYS.user);
     if (token && storedUser) {
@@ -37,7 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.adminLogin(email, password);
-    const { user: loggedInUser, accessToken: newToken, refreshToken: newRefresh } = result.data;
+    const {
+      user: loggedInUser,
+      accessToken: newToken,
+      refreshToken: newRefresh,
+    } = result.data;
     localStorage.setItem(STORAGE_KEYS.accessToken, newToken);
     localStorage.setItem(STORAGE_KEYS.refreshToken, newRefresh);
     localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(loggedInUser));
@@ -72,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return ctx;
 }

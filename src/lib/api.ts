@@ -1,16 +1,16 @@
-import axios from 'axios';
+import axios from "axios";
 
 // ── API Client ──
 
 const client = axios.create({
-  baseURL: '/api/v1',
-  headers: { 'Content-Type': 'application/json' },
+  baseURL: "/api/v1",
+  headers: { "Content-Type": "application/json" },
 });
 
 const STORAGE_KEYS = {
-  accessToken: 'admin-token',
-  refreshToken: 'admin-refresh',
-  user: 'admin-user',
+  accessToken: "admin-token",
+  refreshToken: "admin-refresh",
+  user: "admin-user",
 };
 
 client.interceptors.request.use((config) => {
@@ -30,8 +30,9 @@ client.interceptors.response.use(
       const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
       if (refreshToken) {
         try {
-          const res = await client.post('/auth/refresh', { refreshToken });
-          const { accessToken: newToken, refreshToken: newRefresh } = res.data.data;
+          const res = await client.post("/auth/refresh", { refreshToken });
+          const { accessToken: newToken, refreshToken: newRefresh } =
+            res.data.data;
           localStorage.setItem(STORAGE_KEYS.accessToken, newToken);
           localStorage.setItem(STORAGE_KEYS.refreshToken, newRefresh);
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
@@ -40,16 +41,16 @@ client.interceptors.response.use(
           localStorage.removeItem(STORAGE_KEYS.accessToken);
           localStorage.removeItem(STORAGE_KEYS.refreshToken);
           localStorage.removeItem(STORAGE_KEYS.user);
-          window.location.href = '/login';
+          window.location.href = "/login";
         }
       }
     }
     if (axios.isAxiosError(error) && error.response?.data?.error) {
       const msg = error.response.data.error;
-      error.message = typeof msg === 'string' ? msg : JSON.stringify(msg);
+      error.message = typeof msg === "string" ? msg : JSON.stringify(msg);
     }
     return Promise.reject(error);
-  },
+  }
 );
 
 export { STORAGE_KEYS };
@@ -81,7 +82,7 @@ export interface Post {
   id: string;
   title: string;
   content: string;
-  status: 'draft' | 'published';
+  status: "draft" | "published";
   createdAt: string;
   updatedAt: string;
 }
@@ -89,7 +90,7 @@ export interface Post {
 export interface CreatePostRequest {
   title: string;
   content: string;
-  status?: 'draft' | 'published';
+  status?: "draft" | "published";
 }
 
 // ── API Methods ──
@@ -98,29 +99,34 @@ export const api = {
   // Auth
   adminLogin: (email: string, password: string) =>
     client
-      .post<{ success: boolean; data: { user: AdminUser; accessToken: string; refreshToken: string } }>('/auth/admin/login', { email, password })
+      .post<{
+        success: boolean;
+        data: { user: AdminUser; accessToken: string; refreshToken: string };
+      }>("/auth/admin/login", { email, password })
       .then((r) => r.data),
 
   refreshToken: (refreshToken: string) =>
     client
-      .post<{ success: boolean; data: { accessToken: string; refreshToken: string } }>('/auth/refresh', { refreshToken })
+      .post<{
+        success: boolean;
+        data: { accessToken: string; refreshToken: string };
+      }>("/auth/refresh", { refreshToken })
       .then((r) => r.data),
 
   // Posts (example CRUD)
-  getPosts: (params?: { search?: string; status?: string; page?: number; limit?: number }) =>
-    client
-      .get<ListResponse<Post>>('/posts', { params })
-      .then((r) => r.data),
+  getPosts: (params?: {
+    search?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }) =>
+    client.get<ListResponse<Post>>("/posts", { params }).then((r) => r.data),
 
   getPost: (id: string) =>
-    client
-      .get<DetailResponse<Post>>(`/posts/${id}`)
-      .then((r) => r.data),
+    client.get<DetailResponse<Post>>(`/posts/${id}`).then((r) => r.data),
 
   createPost: (body: CreatePostRequest) =>
-    client
-      .post<DetailResponse<Post>>('/posts', body)
-      .then((r) => r.data),
+    client.post<DetailResponse<Post>>("/posts", body).then((r) => r.data),
 
   updatePost: (id: string, body: Partial<CreatePostRequest>) =>
     client
